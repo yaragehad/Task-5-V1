@@ -7,8 +7,9 @@ import {
 
 const router = Router();
 
-// The Instructor Portal has its own (naive, vulnerable) login — it does NOT use
-// the JWT requireAuth middleware. That is intentional for the lab.
+// The Instructor Portal has its own login — it does NOT use the JWT requireAuth
+// middleware. Input is sanitized globally (app.js) and validated with Joi in
+// the controller.
 router.post('/login', loginInstructor);
 router.get('/', getDirectory);
 router.get('/search', searchInstructors);

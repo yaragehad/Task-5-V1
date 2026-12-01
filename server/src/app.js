@@ -1,6 +1,7 @@
 import express from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
+import mongoSanitize from 'express-mongo-sanitize'; // [SECURITY FIX]
 import authRoutes from './routes/auth.js';
 import reviewRoutes from './routes/reviews.js';
 import userRoutes from './routes/users.js';
@@ -10,7 +11,16 @@ const app = express();
 
 app.use(morgan('dev'));
 app.use(cors({ origin: 'http://localhost:5175', credentials: false }));
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
+
+// [SECURITY FIX] Global NoSQL-injection guard.
+// express-mongo-sanitize walks req.body, req.query, req.params and req.headers
+// and REMOVES every key that starts with `$` or contains `.`. This means MongoDB
+// operators smuggled in by a client ({"$ne":null}, ?role[$ne]=x, ?$where=...)
+// are deleted before any controller can pass them to Mongoose.
+// It must run AFTER express.json() (so the body is already parsed) and BEFORE
+// the routes. It is a block-list, so routes still validate with Joi (allow-list).
+app.use(mongoSanitize());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
